@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+  <meta name="theme-color" content="#080b10"/>
+  <title>TeraStream</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.7/hls.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#080b10;--surface:#0f1520;--card:#141c2b;
+      --border:rgba(255,255,255,0.08);--accent:#e8ff47;
+      --cyan:#00d4ff;--text:#eef1f7;--muted:#6b7a99;
+      --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html{font-size:16px}
+    body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;
+      min-height:100dvh;overflow-x:hidden;padding-bottom:calc(32px + var(--sb))}
+
+    /* page */
+    .page{position:relative;z-index:1;max-width:860px;margin:0 auto;
+      padding:calc(14px + var(--st)) 14px 0}
+
+    /* header */
+    .hdr{display:flex;align-items:center;gap:8px;margin-bottom:14px;animation:up .4s ease both}
+    .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);
+      box-shadow:0 0 10px var(--accent);animation:blink 2.4s ease infinite;flex-shrink:0}
+    @keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+    .brand{font-family:'Syne',sans-serif;font-weight:800;
+      font-size:clamp(.65rem,2.5vw,.8rem);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+
+    /* video shell */
+    .shell{position:relative;width:100%;background:#000;
+      border-radius:clamp(0px,3vw,14px);overflow:hidden;
+      border:1px solid var(--border);box-shadow:0 20px 60px rgba(0,0,0,.6);
+      animation:up .4s .07s ease both}
+    @media(max-width:380px){
+      .shell{border-radius:0;border-left:none;border-right:none;margin:0 -14px;width:calc(100% + 28px)}
+    }
+    .shell::before{content:'';display:block;padding-top:56.25%}
+    video{position:absolute;inset:0;width:100%;height:100%;background:#000}
+
+    /* overlays */
+    .ovl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;gap:14px;z-index:10;
+      background:rgba(8,11,16,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+      transition:opacity .3s}
+    .ovl.gone{opacity:0;pointer-events:none}
+    .spin{width:40px;height:40px;border:2.5px solid rgba(255,255,255,.1);
+      border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .ovl-lbl{font-family:'Syne',sans-serif;font-size:.74rem;color:var(--muted);
+      letter-spacing:.12em;text-transform:uppercase}
+    .ovl-ico{font-size:2rem;line-height:1}
+    .ovl-msg{font-size:clamp(.78rem,3vw,.88rem);color:var(--muted);text-align:center;
+      max-width:230px;line-height:1.55;padding:0 10px}
+
+    /* card */
+    .card{margin-top:12px;background:var(--card);border:1px solid var(--border);
+      border-radius:16px;padding:clamp(13px,4vw,20px);animation:up .4s .14s ease both}
+
+    .vtitle{font-family:'Syne',sans-serif;font-weight:700;
+      font-size:clamp(.9rem,3.8vw,1.15rem);line-height:1.35;margin-bottom:11px;
+      word-break:break-word;overflow-wrap:anywhere}
+
+    /* pills */
+    .pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:15px}
+    .pill{display:inline-flex;align-items:center;gap:4px;
+      font-size:clamp(.68rem,2.5vw,.75rem);padding:4px 10px;border-radius:100px;
+      background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+    .pill.hi{background:rgba(232,255,71,.08);border-color:rgba(232,255,71,.22);color:var(--accent)}
+
+    /* quality */
+    .slbl{font-size:.65rem;text-transform:uppercase;letter-spacing:.13em;
+      color:var(--muted);margin-bottom:8px}
+    .qrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+    .qbtn{flex:1 1 0;min-width:62px;max-width:110px;
+      padding:clamp(10px,3vw,11px) 8px;border-radius:10px;
+      border:1px solid var(--border);background:var(--surface);color:var(--muted);
+      font-family:'Syne',sans-serif;font-size:clamp(.78rem,3vw,.86rem);font-weight:700;
+      cursor:pointer;text-align:center;
+      transition:background .15s,border-color .15s,color .15s,box-shadow .15s;
+      touch-action:manipulation}
+    .qbtn:active{transform:scale(.95)}
+    .qbtn:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(0,212,255,.07)}
+    .qbtn.on{background:var(--accent);color:#080b10;border-color:var(--accent);
+      box-shadow:0 0 18px rgba(232,255,71,.25)}
+    @media(min-width:480px){.qbtn{flex:0 0 auto;padding:11px 22px}}
+
+    hr.sep{border:none;border-top:1px solid var(--border);margin:13px 0}
+
+    /* download */
+    .dlbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+      padding:clamp(12px,3.5vw,13px) 18px;background:transparent;
+      border:1px solid var(--border);border-radius:12px;color:var(--text);
+      font-family:'DM Sans',sans-serif;font-size:clamp(.86rem,3vw,.92rem);font-weight:500;
+      text-decoration:none;transition:background .15s,border-color .15s;
+      touch-action:manipulation;cursor:pointer}
+    .dlbtn:hover{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.16)}
+    .dlbtn:active{transform:scale(.98)}
+    @media(min-width:480px){.dlbtn{width:auto;padding:12px 26px}}
+
+    @keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="hdr"><div class="dot"></div><span class="brand">TeraStream</span></div>
+
+  <div class="shell">
+    <div class="ovl" id="ovlLoad"><div class="spin"></div><div class="ovl-lbl">Loading stream</div></div>
+    <div class="ovl gone" id="ovlErr">
+      <div class="ovl-ico">⚠️</div>
+      <div class="ovl-msg" id="errMsg">Stream failed. Go back to Telegram and try again.</div>
+    </div>
+    <video id="vid" controls playsinline webkit-playsinline></video>
+  </div>
+
+  <div class="card">
+    <div class="vtitle" id="vtitle">Loading…</div>
+    <div class="pills" id="pills"></div>
+    <div id="qsec" style="display:none">
+      <div class="slbl">Stream quality</div>
+      <div class="qrow" id="qrow"></div>
+    </div>
+    <hr class="sep">
+    <a id="dlbtn" class="dlbtn" style="display:none" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Download original file
+    </a>
+  </div>
+</div>
+
+<script>
+  const p      = new URLSearchParams(location.search);
+  const vid_id = p.get('id');
+  const apiUrl = p.get('api');
+  const vid    = document.getElementById('vid');
+  const ovlL   = document.getElementById('ovlLoad');
+  const ovlE   = document.getElementById('ovlErr');
+  let   hls    = null;
+
+  function showErr(msg){ ovlL.classList.add('gone'); ovlE.classList.remove('gone'); if(msg) document.getElementById('errMsg').textContent=msg; }
+
+  function loadStream(url){
+    ovlL.classList.remove('gone'); ovlE.classList.add('gone');
+    if(hls){hls.destroy();hls=null;}
+    if(Hls.isSupported()){
+      hls=new Hls({enableWorker:true,startLevel:-1});
+      hls.loadSource(url); hls.attachMedia(vid);
+      hls.on(Hls.Events.MANIFEST_PARSED,()=>{ ovlL.classList.add('gone'); vid.play().catch(()=>{}); });
+      hls.on(Hls.Events.ERROR,(_,d)=>{ if(d.fatal) showErr('Stream failed. Go back to Telegram and try again.'); });
+    } else if(vid.canPlayType('application/vnd.apple.mpegurl')){
+      vid.src=url;
+      vid.addEventListener('loadedmetadata',()=>{ ovlL.classList.add('gone'); vid.play().catch(()=>{}); },{once:true});
+    } else {
+      showErr('Your browser does not support HLS. Try Chrome or Safari.');
+    }
+  }
+
+  function switchQ(btn,url){
+    document.querySelectorAll('.qbtn').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    const t=vid.currentTime; loadStream(url);
+    vid.addEventListener('canplay',()=>{vid.currentTime=t;},{once:true});
+  }
+
+  function buildUI(data){
+    document.title=data.title||'TeraStream';
+    document.getElementById('vtitle').textContent=data.title||'Video';
+    const pl=document.getElementById('pills');
+    if(data.duration) pl.innerHTML+=`<span class="pill">⏱ ${data.duration}</span>`;
+    if(data.size)     pl.innerHTML+=`<span class="pill">📦 ${data.size}</span>`;
+    if(data.quality)  pl.innerHTML+=`<span class="pill hi">🎞 ${data.quality}</span>`;
+    const streams=data.streams||{};
+    const order=['720p','480p','360p'].filter(q=>streams[q]);
+    if(order.length){
+      document.getElementById('qsec').style.display='block';
+      const row=document.getElementById('qrow');
+      order.forEach((q,i)=>{
+        const btn=document.createElement('button');
+        btn.className='qbtn'+(i===0?' on':'');
+        btn.textContent=q;
+        btn.addEventListener('click',()=>switchQ(btn,streams[q]));
+        row.appendChild(btn);
+      });
+    }
+    if(data.download){ const dl=document.getElementById('dlbtn'); dl.href=data.download; dl.style.display='flex'; }
+    const best=streams['720p']||streams['480p']||streams['360p'];
+    if(best) loadStream(best); else showErr('No stream available. Try again from Telegram.');
+  }
+
+  if(!vid_id||!apiUrl){
+    showErr('Invalid link. Please use the Stream button in Telegram.');
+  } else {
+    fetch(`${apiUrl}/v/${vid_id}`)
+      .then(r=>{ if(!r.ok) throw new Error(); return r.json(); })
+      .then(buildUI)
+      .catch(()=>showErr('Link expired. Go back to Telegram and send the TeraBox link again.'));
+  }
+</script>
+</body>
+</html>
